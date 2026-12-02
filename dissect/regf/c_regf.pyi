@@ -44,6 +44,7 @@ class _c_regf(__cs__.cstruct):
         @overload
         def __init__(
             self,
+            /,
             Signature: _c_regf.uint32 | None = ...,
             Sequence1: _c_regf.uint32 | None = ...,
             Sequence2: _c_regf.uint32 | None = ...,
@@ -76,6 +77,7 @@ class _c_regf(__cs__.cstruct):
         @overload
         def __init__(
             self,
+            /,
             Signature: _c_regf.uint32 | None = ...,
             FileOffset: _c_regf.uint32 | None = ...,
             Size: _c_regf.uint32 | None = ...,
@@ -91,7 +93,7 @@ class _c_regf(__cs__.cstruct):
         Count: _c_regf.uint32
         List: _c_regf.uint32
         @overload
-        def __init__(self, Count: _c_regf.uint32 | None = ..., List: _c_regf.uint32 | None = ...): ...
+        def __init__(self, /, Count: _c_regf.uint32 | None = ..., List: _c_regf.uint32 | None = ...): ...
         @overload
         def __init__(self, fh: bytes | memoryview | bytearray | BinaryIO, /): ...
 
@@ -117,6 +119,7 @@ class _c_regf(__cs__.cstruct):
         @overload
         def __init__(
             self,
+            /,
             Signature: __cs__.CharArray | None = ...,
             Flags: _c_regf.KEY | None = ...,
             LastWriteTime: _c_regf.uint64 | None = ...,
@@ -141,9 +144,9 @@ class _c_regf(__cs__.cstruct):
     CM_KEY_NODE: TypeAlias = _CM_KEY_NODE
     class _CM_INDEX(__cs__.Structure):
         Cell: _c_regf.uint32
-        NameHint: __cs__.Array[_c_regf.uint8]
+        NameHint: __cs__.CharArray
         @overload
-        def __init__(self, Cell: _c_regf.uint32 | None = ..., NameHint: __cs__.Array[_c_regf.uint8] | None = ...): ...
+        def __init__(self, /, Cell: _c_regf.uint32 | None = ..., NameHint: __cs__.CharArray | None = ...): ...
         @overload
         def __init__(self, fh: bytes | memoryview | bytearray | BinaryIO, /): ...
 
@@ -152,7 +155,7 @@ class _c_regf(__cs__.cstruct):
         Cell: _c_regf.uint32
         HashKey: _c_regf.uint32
         @overload
-        def __init__(self, Cell: _c_regf.uint32 | None = ..., HashKey: _c_regf.uint32 | None = ...): ...
+        def __init__(self, /, Cell: _c_regf.uint32 | None = ..., HashKey: _c_regf.uint32 | None = ...): ...
         @overload
         def __init__(self, fh: bytes | memoryview | bytearray | BinaryIO, /): ...
 
@@ -164,6 +167,7 @@ class _c_regf(__cs__.cstruct):
         @overload
         def __init__(
             self,
+            /,
             Signature: __cs__.CharArray | None = ...,
             Count: _c_regf.uint16 | None = ...,
             List: __cs__.Array[_c_regf.uint32] | None = ...,
@@ -175,23 +179,14 @@ class _c_regf(__cs__.cstruct):
     class _CM_KEY_FAST_INDEX(__cs__.Structure):
         Signature: __cs__.CharArray
         Count: _c_regf.uint16
-        class _CM_INDEX(__cs__.Structure):
-            Cell: _c_regf.uint32
-            NameHint: __cs__.Array[_c_regf.uint8]
-            @overload
-            def __init__(
-                self, Cell: _c_regf.uint32 | None = ..., NameHint: __cs__.Array[_c_regf.uint8] | None = ...
-            ): ...
-            @overload
-            def __init__(self, fh: bytes | memoryview | bytearray | BinaryIO, /): ...
-
-        List: __cs__.Array[_CM_INDEX]
+        List: __cs__.Array[_c_regf._CM_INDEX]
         @overload
         def __init__(
             self,
+            /,
             Signature: __cs__.CharArray | None = ...,
             Count: _c_regf.uint16 | None = ...,
-            List: __cs__.Array[_CM_INDEX] | None = ...,
+            List: __cs__.Array[_c_regf._CM_INDEX] | None = ...,
         ): ...
         @overload
         def __init__(self, fh: bytes | memoryview | bytearray | BinaryIO, /): ...
@@ -200,21 +195,14 @@ class _c_regf(__cs__.cstruct):
     class _CM_KEY_HASH_INDEX(__cs__.Structure):
         Signature: __cs__.CharArray
         Count: _c_regf.uint16
-        class _CM_HASH_INDEX(__cs__.Structure):
-            Cell: _c_regf.uint32
-            HashKey: _c_regf.uint32
-            @overload
-            def __init__(self, Cell: _c_regf.uint32 | None = ..., HashKey: _c_regf.uint32 | None = ...): ...
-            @overload
-            def __init__(self, fh: bytes | memoryview | bytearray | BinaryIO, /): ...
-
-        List: __cs__.Array[_CM_HASH_INDEX]
+        List: __cs__.Array[_c_regf._CM_HASH_INDEX]
         @overload
         def __init__(
             self,
+            /,
             Signature: __cs__.CharArray | None = ...,
             Count: _c_regf.uint16 | None = ...,
-            List: __cs__.Array[_CM_HASH_INDEX] | None = ...,
+            List: __cs__.Array[_c_regf._CM_HASH_INDEX] | None = ...,
         ): ...
         @overload
         def __init__(self, fh: bytes | memoryview | bytearray | BinaryIO, /): ...
@@ -231,6 +219,7 @@ class _c_regf(__cs__.cstruct):
         @overload
         def __init__(
             self,
+            /,
             Signature: __cs__.CharArray | None = ...,
             NameLength: _c_regf.uint16 | None = ...,
             DataLength: _c_regf.uint32 | None = ...,
@@ -254,6 +243,7 @@ class _c_regf(__cs__.cstruct):
         @overload
         def __init__(
             self,
+            /,
             Signature: __cs__.CharArray | None = ...,
             Reserved: _c_regf.uint16 | None = ...,
             Flink: _c_regf.uint32 | None = ...,
@@ -273,6 +263,7 @@ class _c_regf(__cs__.cstruct):
         @overload
         def __init__(
             self,
+            /,
             Signature: __cs__.CharArray | None = ...,
             Count: _c_regf.uint16 | None = ...,
             List: _c_regf.uint32 | None = ...,
