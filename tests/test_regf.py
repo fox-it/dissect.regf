@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import io
 import logging
+import struct
 from typing import BinaryIO
 
 import pytest
@@ -122,6 +124,54 @@ def test_fastleaf_non_ascii_subkey(fastleaf_hive: BinaryIO) -> None:
 
     key = root.subkey("Гость")
     assert key.name == "Гость"
+
+    with pytest.raises(RegistryKeyNotFoundError):
+        root.subkey("Missing")
+
+
+def _cyclic_index_root_hive() -> bytes:
+    """Build a minimal hive whose root points at two index-root cells that reference each other."""
+    hbin = bytearray(4096)
+    struct.pack_into("<III", hbin, 0, 0x6E696268, 0, 4096)
+
+    nk = bytearray(76)
+    nk[0:2] = b"nk"
+    struct.pack_into("<H", nk, 2, 0x0004 | 0x0020)  # HIVE_ENTRY | COMP_NAME
+    struct.pack_into("<I", nk, 16, 0xFFFFFFFF)  # Parent
+    struct.pack_into("<II", nk, 20, 1, 0)  # SubKeyCounts
+    struct.pack_into("<I", nk, 48, 0xFFFFFFFF)  # Class
+    struct.pack_into("<HH", nk, 72, 4, 0)  # NameLength, ClassLength
+
+    root_offset = 0x20
+    root_size = (4 + len(nk) + 4 + 7) & ~7
+    a_offset = root_offset + root_size
+    b_offset = a_offset + 16
+    struct.pack_into("<II", nk, 28, a_offset, 0)  # SubKeyLists
+
+    data = bytes(nk) + b"ROOT"
+    struct.pack_into("<i", hbin, root_offset, root_size)
+    hbin[root_offset + 4 : root_offset + 4 + len(data)] = data
+
+    for offset, other in ((a_offset, b_offset), (b_offset, a_offset)):
+        index = b"ri" + struct.pack("<H", 1) + struct.pack("<i", other)
+        struct.pack_into("<i", hbin, offset, 16)
+        hbin[offset + 4 : offset + 4 + len(index)] = index
+
+    hbase = bytearray(4096)
+    struct.pack_into("<I", hbase, 0, 0x66676572)
+    struct.pack_into("<II", hbase, 4, 1, 1)
+    struct.pack_into("<II", hbase, 20, 1, 5)
+    struct.pack_into("<I", hbase, 36, root_offset)
+    struct.pack_into("<I", hbase, 40, 4096)
+    return bytes(hbase) + bytes(hbin)
+
+
+def test_index_root_cycle() -> None:
+    hive = regf.RegistryHive(io.BytesIO(_cyclic_index_root_hive()))
+    root = hive.root()
+
+    assert isinstance(root._subkey_list, regf.IndexRoot)
+    assert list(root.subkeys()) == []
 
     with pytest.raises(RegistryKeyNotFoundError):
         root.subkey("Missing")

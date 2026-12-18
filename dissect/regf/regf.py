@@ -354,16 +354,40 @@ class IndexRoot(KeyIndex):
         return self.count
 
     def __iter__(self) -> Iterator[KeyNode]:
+        yield from self._iter(set())
+
+    def _iter(self, visited: set[int]) -> Iterator[KeyNode]:
         for entry in self.cell.List:
-            yield from self.hive.cell(entry)
+            if entry in visited:
+                log.warning("Cycle detected in index root at offset 0x%x", entry)
+                continue
+
+            visited.add(entry)
+            child = self.hive.cell(entry)
+            if isinstance(child, IndexRoot):
+                yield from child._iter(visited)
+            else:
+                yield from child
 
     @cached_property
     def count(self) -> int:
         return self.cell.Count
 
     def subkey(self, name: str) -> KeyNode | None:
+        return self._subkey(name, set())
+
+    def _subkey(self, name: str, visited: set[int]) -> KeyNode | None:
         for entry in self.cell.List:
-            if sk := self.hive.cell(entry).subkey(name):
+            if entry in visited:
+                log.warning("Cycle detected in index root at offset 0x%x", entry)
+                continue
+
+            visited.add(entry)
+            child = self.hive.cell(entry)
+            if isinstance(child, IndexRoot):
+                if sk := child._subkey(name, visited):
+                    return sk
+            elif sk := child.subkey(name):
                 return sk
         return None
 
