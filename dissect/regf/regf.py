@@ -384,8 +384,9 @@ class IndexLeaf(KeyIndex):
         return self.cell.Count
 
     def subkey(self, name: str) -> KeyNode | None:
+        name = name.lower()
         for entry in self.cell.List:
-            if (sk := self.hive.cell(entry)).name == name:
+            if (sk := self.hive.cell(entry)).name.lower() == name:
                 return sk
         return None
 
@@ -411,6 +412,11 @@ class HashLeaf(KeyIndex):
 
         for entry in self.cell.List:
             if name_hash == entry.HashKey and (sk := self.hive.cell(entry.Cell)).name.lower() == name:
+                return sk
+
+        # Fall back to scanning all entries if a hash entry is stale or uses a different casing rule.
+        for entry in self.cell.List:
+            if (sk := self.hive.cell(entry.Cell)).name.lower() == name:
                 return sk
 
         return None
@@ -445,11 +451,17 @@ class FastLeaf(KeyIndex):
             # this).
             # For non-ASCII names name hint is filled with zeroes, for these cases
             # we need to fall back to regular name comparison
-            hint = entry.NameHint.rstrip(b"\x00").decode("ascii").lower()
+            hint = entry.NameHint.rstrip(b"\x00").decode("ascii", errors="ignore").lower()
             if not hint or name_hint == hint:
                 sk = self.hive.cell(entry.Cell)
                 if sk.name.lower() == name:
                     return sk
+
+        # Fall back to scanning all entries if a name hint is damaged or mismatched.
+        for entry in self.cell.List:
+            sk = self.hive.cell(entry.Cell)
+            if sk.name.lower() == name:
+                return sk
 
         return None
 
@@ -611,8 +623,11 @@ def hashname(name: str) -> int:
     # characters except the `\' character", which probably is the printable
     # subset of ascii (MS documentation is inconclusive on this).
     name_hash = 0
-    for char in name.upper():
-        name_hash = (name_hash * 37 + ord(char)) & 0xFFFFFFFF
+    for char in name:
+        upper = char.upper()
+        # Windows RtlUpcaseUnicodeChar maps single UTF-16 code units without expanding (e.g. 'ß' stays 'ß').
+        code = ord(upper) if len(upper) == 1 else ord(char)
+        name_hash = (name_hash * 37 + code) & 0xFFFFFFFF
 
     return name_hash
 
