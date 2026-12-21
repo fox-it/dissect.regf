@@ -125,3 +125,44 @@ def test_fastleaf_non_ascii_subkey(fastleaf_hive: BinaryIO) -> None:
 
     with pytest.raises(RegistryKeyNotFoundError):
         root.subkey("Missing")
+
+
+def test_hashname_no_length_expansion() -> None:
+    # 'ß' upper-cases to 'SS' in Python str.upper(), which changes the hash length;
+    # Windows upcases single code units so 'ß' stays ord('ß').
+    expected = 0
+    s = "Straße"
+    for ch in s:
+        u = ch.upper()
+        code = ord(u) if len(u) == 1 else ord(ch)
+        expected = (expected * 37 + code) & 0xFFFFFFFF
+    assert regf.hashname(s) == expected
+    assert regf.hashname(s) != regf.hashname("STRASSE")
+
+
+def test_subkey_leaf_consistency_and_fallback() -> None:
+    from types import SimpleNamespace
+
+    def make_key(name: str) -> SimpleNamespace:
+        return SimpleNamespace(name=name)
+
+    keys = {1: make_key("Alpha"), 2: make_key("Beta")}
+    hive = SimpleNamespace(cell=lambda idx: keys[idx])
+
+    # IndexLeaf must match case-insensitively like HashLeaf/FastLeaf.
+    li = object.__new__(regf.IndexLeaf)
+    li.hive = hive
+    li.cell = SimpleNamespace(List=[1, 2])
+    assert li.subkey("alpha") is keys[1]
+
+    # HashLeaf must fall back when stored HashKey is stale/corrupt.
+    lh = object.__new__(regf.HashLeaf)
+    lh.hive = hive
+    lh.cell = SimpleNamespace(List=[SimpleNamespace(HashKey=0xDEADBEEF, Cell=1)])
+    assert lh.subkey("alpha") is keys[1]
+
+    # FastLeaf must fall back when stored NameHint is stale/mismatched.
+    lf = object.__new__(regf.FastLeaf)
+    lf.hive = hive
+    lf.cell = SimpleNamespace(List=[SimpleNamespace(NameHint=b"ZZZZ", Cell=2)])
+    assert lf.subkey("beta") is keys[2]
