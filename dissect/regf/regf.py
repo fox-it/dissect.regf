@@ -54,7 +54,7 @@ class RegistryHive:
         self.version = self.header.Minor
         self.filename = self.header.FileName.rstrip("\x00")
 
-        self.dirty = xor32_crc(data[:508]) == self.header.CheckSum
+        self.dirty = xor32_crc(data[:508]) != self.header.CheckSum
         if self.dirty:
             log.warning(
                 "Checksum failed, the %r hive is dirty, recovery needed, "

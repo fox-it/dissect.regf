@@ -125,3 +125,25 @@ def test_fastleaf_non_ascii_subkey(fastleaf_hive: BinaryIO) -> None:
 
     with pytest.raises(RegistryKeyNotFoundError):
         root.subkey("Missing")
+
+
+def test_dirty_checksum_validation(system_hive: BinaryIO, caplog: pytest.LogCaptureFixture) -> None:
+    raw = bytearray(system_hive.read())
+    stored = int.from_bytes(raw[508:512], "little")
+    valid = regf.xor32_crc(bytes(raw[:508])) == stored
+
+    from io import BytesIO
+
+    with caplog.at_level(logging.WARNING, regf.log.name):
+        hive = regf.RegistryHive(BytesIO(raw))
+    assert hive.dirty is (not valid)
+    assert ("Checksum failed" in caplog.text) is (not valid)
+
+    # Flip a byte in the stored checksum so validation must fail (dirty=True).
+    caplog.clear()
+    corrupt = bytearray(raw)
+    corrupt[508] ^= 0xFF
+    with caplog.at_level(logging.WARNING, regf.log.name):
+        corrupt_hive = regf.RegistryHive(BytesIO(corrupt))
+    assert corrupt_hive.dirty is valid
+    assert ("Checksum failed" in caplog.text) is valid
