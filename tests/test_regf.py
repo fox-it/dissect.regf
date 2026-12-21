@@ -131,8 +131,6 @@ def test_hashname_no_length_expansion() -> None:
     # 'ß' upper-cases to 'SS' in Python str.upper(), which changes the hash length;
     # Windows upcases single code units so 'ß' stays ord('ß').
     expected = 0
-    for ch in "STRASSE_PLACEHOLDER":
-        pass
     s = "Straße"
     for ch in s:
         u = ch.upper()
